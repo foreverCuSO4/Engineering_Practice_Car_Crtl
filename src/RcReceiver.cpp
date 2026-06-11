@@ -11,12 +11,20 @@ struct RcChannelState {
   bool highLevel;
 };
 
-volatile RcChannelState steeringChannel = {};
-volatile RcChannelState throttleChannel = {};
-volatile uint8_t lastRcPortState = 0;
+volatile RcChannelState leftStickXChannel = {};
+volatile RcChannelState leftStickYChannel = {};
+volatile RcChannelState rightStickYChannel = {};
+volatile RcChannelState rightStickXChannel = {};
+volatile RcChannelState modeSwitchChannel = {};
+volatile uint8_t lastStickPortState = 0;
+volatile uint8_t lastModeSwitchPortState = 0;
 
-inline volatile uint8_t *rcInputRegister() {
-  return portInputRegister(digitalPinToPort(pins::kSteeringPin));
+inline volatile uint8_t *stickInputRegister() {
+  return portInputRegister(digitalPinToPort(pins::kLeftStickXPin));
+}
+
+inline volatile uint8_t *modeSwitchInputRegister() {
+  return portInputRegister(digitalPinToPort(pins::kModeSwitchPin));
 }
 
 void updateRcChannel(volatile RcChannelState &channel, bool wasHigh,
@@ -55,50 +63,103 @@ bool isRecentReading(const RcReading &reading, unsigned long nowMicros) {
          static_cast<unsigned long>(nowMicros - reading.lastUpdateMicros) <=
              chassis_config::kRcFrameTimeoutUs;
 }
+
+bool isRecentModeSwitchReading(const RcReading &reading,
+                               unsigned long nowMicros) {
+  return reading.valid &&
+         static_cast<unsigned long>(nowMicros - reading.lastUpdateMicros) <=
+             chassis_config::kModeSwitchFrameTimeoutUs;
+}
 }  // namespace
 
 namespace rc_receiver {
 void begin() {
-  pinMode(pins::kSteeringPin, INPUT);
-  pinMode(pins::kThrottlePin, INPUT);
+  pinMode(pins::kLeftStickXPin, INPUT);
+  pinMode(pins::kLeftStickYPin, INPUT);
+  pinMode(pins::kRightStickYPin, INPUT);
+  pinMode(pins::kRightStickXPin, INPUT);
+  pinMode(pins::kModeSwitchPin, INPUT);
 
-  if (digitalPinToPCICR(pins::kSteeringPin) == nullptr ||
-      digitalPinToPCICR(pins::kThrottlePin) == nullptr) {
+  if (digitalPinToPCICR(pins::kLeftStickXPin) == nullptr ||
+      digitalPinToPCICR(pins::kLeftStickYPin) == nullptr ||
+      digitalPinToPCICR(pins::kRightStickYPin) == nullptr ||
+      digitalPinToPCICR(pins::kRightStickXPin) == nullptr ||
+      digitalPinToPCICR(pins::kModeSwitchPin) == nullptr) {
     return;
   }
 
-  lastRcPortState = *rcInputRegister();
-  *digitalPinToPCICR(pins::kSteeringPin) |= _BV(kInterruptGroup);
-  *digitalPinToPCMSK(pins::kSteeringPin) |= kSteeringPinMask;
-  *digitalPinToPCMSK(pins::kThrottlePin) |= kThrottlePinMask;
+  lastStickPortState = *stickInputRegister();
+  lastModeSwitchPortState = *modeSwitchInputRegister();
+  *digitalPinToPCICR(pins::kLeftStickXPin) |= _BV(kStickInterruptGroup);
+  *digitalPinToPCICR(pins::kModeSwitchPin) |= _BV(kModeSwitchInterruptGroup);
+  *digitalPinToPCMSK(pins::kLeftStickXPin) |= kLeftStickXPinMask;
+  *digitalPinToPCMSK(pins::kLeftStickYPin) |= kLeftStickYPinMask;
+  *digitalPinToPCMSK(pins::kRightStickYPin) |= kRightStickYPinMask;
+  *digitalPinToPCMSK(pins::kRightStickXPin) |= kRightStickXPinMask;
+  *digitalPinToPCMSK(pins::kModeSwitchPin) |= kModeSwitchPinMask;
 }
 
-void handleInterrupt() {
+void handleStickInterrupt() {
   const unsigned long nowMicros = micros();
-  const uint8_t portState = *rcInputRegister();
-  const uint8_t changedBits = (portState ^ lastRcPortState) & kInputMask;
+  const uint8_t portState = *stickInputRegister();
+  const uint8_t changedBits =
+      (portState ^ lastStickPortState) & kStickInputMask;
 
-  if (changedBits & kSteeringPinMask) {
-    const bool wasHigh = (lastRcPortState & kSteeringPinMask) != 0;
-    const bool nowHigh = (portState & kSteeringPinMask) != 0;
-    updateRcChannel(steeringChannel, wasHigh, nowHigh, nowMicros);
+  if (changedBits & kLeftStickXPinMask) {
+    const bool wasHigh = (lastStickPortState & kLeftStickXPinMask) != 0;
+    const bool nowHigh = (portState & kLeftStickXPinMask) != 0;
+    updateRcChannel(leftStickXChannel, wasHigh, nowHigh, nowMicros);
   }
 
-  if (changedBits & kThrottlePinMask) {
-    const bool wasHigh = (lastRcPortState & kThrottlePinMask) != 0;
-    const bool nowHigh = (portState & kThrottlePinMask) != 0;
-    updateRcChannel(throttleChannel, wasHigh, nowHigh, nowMicros);
+  if (changedBits & kLeftStickYPinMask) {
+    const bool wasHigh = (lastStickPortState & kLeftStickYPinMask) != 0;
+    const bool nowHigh = (portState & kLeftStickYPinMask) != 0;
+    updateRcChannel(leftStickYChannel, wasHigh, nowHigh, nowMicros);
   }
 
-  lastRcPortState = portState;
+  if (changedBits & kRightStickYPinMask) {
+    const bool wasHigh = (lastStickPortState & kRightStickYPinMask) != 0;
+    const bool nowHigh = (portState & kRightStickYPinMask) != 0;
+    updateRcChannel(rightStickYChannel, wasHigh, nowHigh, nowMicros);
+  }
+
+  if (changedBits & kRightStickXPinMask) {
+    const bool wasHigh = (lastStickPortState & kRightStickXPinMask) != 0;
+    const bool nowHigh = (portState & kRightStickXPinMask) != 0;
+    updateRcChannel(rightStickXChannel, wasHigh, nowHigh, nowMicros);
+  }
+
+  lastStickPortState = portState;
+}
+
+void handleModeSwitchInterrupt() {
+  const unsigned long nowMicros = micros();
+  const uint8_t portState = *modeSwitchInputRegister();
+  const uint8_t changedBits =
+      (portState ^ lastModeSwitchPortState) & kModeSwitchInputMask;
+
+  if (changedBits & kModeSwitchPinMask) {
+    const bool wasHigh = (lastModeSwitchPortState & kModeSwitchPinMask) != 0;
+    const bool nowHigh = (portState & kModeSwitchPinMask) != 0;
+    updateRcChannel(modeSwitchChannel, wasHigh, nowHigh, nowMicros);
+  }
+
+  lastModeSwitchPortState = portState;
 }
 
 RcFrame read(unsigned long nowMicros) {
   RcFrame frame{};
-  frame.steering = snapshotChannel(steeringChannel);
-  frame.throttle = snapshotChannel(throttleChannel);
-  frame.steeringRecent = isRecentReading(frame.steering, nowMicros);
-  frame.throttleRecent = isRecentReading(frame.throttle, nowMicros);
+  frame.leftStickX = snapshotChannel(leftStickXChannel);
+  frame.leftStickY = snapshotChannel(leftStickYChannel);
+  frame.rightStickY = snapshotChannel(rightStickYChannel);
+  frame.rightStickX = snapshotChannel(rightStickXChannel);
+  frame.modeSwitch = snapshotChannel(modeSwitchChannel);
+  frame.leftStickXRecent = isRecentReading(frame.leftStickX, nowMicros);
+  frame.leftStickYRecent = isRecentReading(frame.leftStickY, nowMicros);
+  frame.rightStickYRecent = isRecentReading(frame.rightStickY, nowMicros);
+  frame.rightStickXRecent = isRecentReading(frame.rightStickX, nowMicros);
+  frame.modeSwitchRecent =
+      isRecentModeSwitchReading(frame.modeSwitch, nowMicros);
   return frame;
 }
 }  // namespace rc_receiver

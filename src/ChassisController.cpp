@@ -23,8 +23,8 @@ int pulseToSignedCommand(uint16_t pulseUs) {
 }
 
 ChassisCommand commandFromRc(const RcFrame &frame) {
-  int throttleCmd = pulseToSignedCommand(frame.throttle.pulseUs);
-  int steeringCmd = pulseToSignedCommand(frame.steering.pulseUs);
+  int throttleCmd = pulseToSignedCommand(frame.leftStickY.pulseUs);
+  int steeringCmd = pulseToSignedCommand(frame.leftStickX.pulseUs);
 
   if (chassis_config::kInvertThrottle) {
     throttleCmd = -throttleCmd;

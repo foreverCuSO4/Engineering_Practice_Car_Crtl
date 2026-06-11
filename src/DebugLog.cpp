@@ -29,12 +29,13 @@ void begin() {
     return;
   }
 
-  Serial.begin(115200);
+  Serial.begin(chassis_config::kDebugBaudRate);
   Serial.println(F("RC car control ready"));
 }
 
 void maybePrintStatus(unsigned long nowMs, const RcFrame &frame,
-                      const DifferentialDrive &drive, bool holdingOutput) {
+                      const DifferentialDrive &drive, bool holdingOutput,
+                      ControlMode controlMode) {
   if (!chassis_config::kDebugSerialEnabled) {
     return;
   }
@@ -46,12 +47,27 @@ void maybePrintStatus(unsigned long nowMs, const RcFrame &frame,
 
   lastDebugPrintMs = nowMs;
 
-  printReading(pins::kSteeringPin, frame.steering, frame.steeringRecent);
+  printReading(pins::kLeftStickXPin, frame.leftStickX,
+               frame.leftStickXRecent);
   Serial.print(F(", "));
-  printReading(pins::kThrottlePin, frame.throttle, frame.throttleRecent);
+  printReading(pins::kLeftStickYPin, frame.leftStickY,
+               frame.leftStickYRecent);
+  Serial.print(F(", "));
+  printReading(pins::kRightStickYPin, frame.rightStickY,
+               frame.rightStickYRecent);
+  Serial.print(F(", "));
+  printReading(pins::kRightStickXPin, frame.rightStickX,
+               frame.rightStickXRecent);
+  Serial.print(F(", "));
+  printReading(pins::kModeSwitchPin, frame.modeSwitch,
+               frame.modeSwitchRecent);
 
   Serial.print(F(", mode="));
-  Serial.print(holdingOutput ? F("hold") : F("live"));
+  if (control_mode::isArmMode(controlMode)) {
+    Serial.print(F("arm"));
+  } else {
+    Serial.print(holdingOutput ? F("hold") : F("live"));
+  }
   Serial.print(F(", left="));
   Serial.print(drive.lastLeft());
   Serial.print(F(", right="));
