@@ -32,7 +32,7 @@ constexpr uint8_t kPusherServoPin = 16;  // DG90 推片舵机输出。
 
 // 机械臂模式舵机输出引脚。
 constexpr uint8_t kArmRotateServoPin = 18;   // 旋转舵机，D15 在 Uno 上对应 A1。
-constexpr uint8_t kArmJoint1ServoPin = 9;    // 关节舵机 1。
+constexpr uint8_t kArmJoint1ServoPin = 15;    // 关节舵机 1。
 constexpr uint8_t kArmJoint2ServoPin = 8;    // 关节舵机 2。
 constexpr uint8_t kArmGripperServoPin = 14;  // 夹爪舵机，D14 在 Uno 上对应 A0。
 }  // namespace pins
@@ -50,6 +50,8 @@ constexpr bool kInvertPusherServoDirection = false;  // true 表示推片舵机�
 constexpr bool kDebugSerialEnabled = false;       // true 开启串口调试输出。
 constexpr unsigned long kDebugBaudRate = 115200;  // 串口波特率，需要和监视器一致。
 constexpr unsigned long kDebugPrintIntervalMs = 100;  // 调试信息打印间隔，单位 ms。
+constexpr bool kDebugLockArmJoint1AtZero = false;  // true 时将机械臂关节 1 锁定在最小角度用于调试。
+constexpr unsigned long kDebugArmJoint1DirectPulseMs = 2000;  // 上电后直接向关节 1 输出 0° 脉冲的时长。
 
 // RC PWM 输入有效性设置。常见遥控 PWM 大约 1000-2000us，中位约 1500us。
 constexpr unsigned long kRcFrameTimeoutUs = 40000UL;  // 单个通道多久没更新就算过期，单位 us。

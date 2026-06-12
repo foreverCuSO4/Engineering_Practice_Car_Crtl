@@ -3,9 +3,27 @@
 #include "ChassisConfig.h"
 #include "Pins.h"
 
+namespace {
+constexpr unsigned long kServoFrameUs = 20000UL;
+
+void writeDirectServoPulse(uint8_t pin, int pulseUs, unsigned long durationMs) {
+  pinMode(pin, OUTPUT);
+
+  const unsigned long startMs = millis();
+  while (static_cast<unsigned long>(millis() - startMs) < durationMs) {
+    digitalWrite(pin, HIGH);
+    delayMicroseconds(pulseUs);
+    digitalWrite(pin, LOW);
+    delayMicroseconds(kServoFrameUs - pulseUs);
+  }
+}
+}  // namespace
+
 void ArmServoController::begin() {
   rotatePositionUs_ = chassis_config::kArmServoInitialUs;
-  joint1PositionUs_ = chassis_config::kArmServoInitialUs;
+  joint1PositionUs_ = chassis_config::kDebugLockArmJoint1AtZero
+                          ? chassis_config::kArmJoint1ServoMinUs
+                          : chassis_config::kArmServoInitialUs;
   joint2PositionUs_ = chassis_config::kArmServoInitialUs;
   gripperPositionUs_ = chassis_config::kArmServoInitialUs;
 
@@ -14,6 +32,12 @@ void ArmServoController::begin() {
                       chassis_config::kArmRotateServoMaxUs);
   rotateServo_.writeMicroseconds(rotatePositionUs_);
   delay(100);
+
+  if (chassis_config::kDebugLockArmJoint1AtZero) {
+    writeDirectServoPulse(pins::kArmJoint1ServoPin,
+                          chassis_config::kArmJoint1ServoMinUs,
+                          chassis_config::kDebugArmJoint1DirectPulseMs);
+  }
 
   joint1Servo_.attach(pins::kArmJoint1ServoPin,
                       chassis_config::kArmJoint1ServoMinUs,
@@ -45,10 +69,12 @@ void ArmServoController::update(unsigned long nowMs, const RcFrame &frame) {
              chassis_config::kArmRotateServoMinUs,
              chassis_config::kArmRotateServoMaxUs,
              rotatePositionUs_);
-  updateAxis(frame.leftStickY, frame.leftStickYRecent,
-             chassis_config::kArmJoint1ServoMinUs,
-             chassis_config::kArmJoint1ServoMaxUs,
-             joint1PositionUs_);
+  if (!chassis_config::kDebugLockArmJoint1AtZero) {
+    updateAxis(frame.leftStickY, frame.leftStickYRecent,
+               chassis_config::kArmJoint1ServoMinUs,
+               chassis_config::kArmJoint1ServoMaxUs,
+               joint1PositionUs_);
+  }
   updateAxis(frame.rightStickY, frame.rightStickYRecent,
              chassis_config::kArmJoint2ServoMinUs,
              chassis_config::kArmJoint2ServoMaxUs,
