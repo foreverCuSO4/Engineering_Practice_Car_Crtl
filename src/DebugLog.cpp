@@ -35,7 +35,7 @@ void begin() {
 
 void maybePrintStatus(unsigned long nowMs, const RcFrame &frame,
                       const DifferentialDrive &drive, bool holdingOutput,
-                      ControlMode controlMode) {
+                      bool armMode) {
   if (!chassis_config::kDebugSerialEnabled) {
     return;
   }
@@ -59,11 +59,11 @@ void maybePrintStatus(unsigned long nowMs, const RcFrame &frame,
   printReading(pins::kRightStickXPin, frame.rightStickX,
                frame.rightStickXRecent);
   Serial.print(F(", "));
-  printReading(pins::kModeSwitchPin, frame.modeSwitch,
-               frame.modeSwitchRecent);
+  printReading(pins::kPusherControlPin, frame.pusherControl,
+               frame.pusherControlRecent);
 
   Serial.print(F(", mode="));
-  if (control_mode::isArmMode(controlMode)) {
+  if (armMode) {
     Serial.print(F("arm"));
   } else {
     Serial.print(holdingOutput ? F("hold") : F("live"));

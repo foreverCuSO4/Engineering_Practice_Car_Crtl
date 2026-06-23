@@ -16,12 +16,12 @@ struct RcFrame {
   RcReading leftStickY;
   RcReading rightStickY;
   RcReading rightStickX;
-  RcReading modeSwitch;
+  RcReading pusherControl;
   bool leftStickXRecent;
   bool leftStickYRecent;
   bool rightStickYRecent;
   bool rightStickXRecent;
-  bool modeSwitchRecent;
+  bool pusherControlRecent;
 
   bool fresh() const {
     return leftStickXRecent && leftStickYRecent;
@@ -44,8 +44,8 @@ static_assert(
 
 constexpr uint8_t kStickInterruptGroup =
     digitalPinToPCICRbit(pins::kLeftStickXPin);
-constexpr uint8_t kModeSwitchInterruptGroup =
-    digitalPinToPCICRbit(pins::kModeSwitchPin);
+constexpr uint8_t kPusherControlInterruptGroup =
+    digitalPinToPCICRbit(pins::kPusherControlPin);
 constexpr uint8_t kLeftStickXPinMask =
     _BV(digitalPinToPCMSKbit(pins::kLeftStickXPin));
 constexpr uint8_t kLeftStickYPinMask =
@@ -54,15 +54,15 @@ constexpr uint8_t kRightStickYPinMask =
     _BV(digitalPinToPCMSKbit(pins::kRightStickYPin));
 constexpr uint8_t kRightStickXPinMask =
     _BV(digitalPinToPCMSKbit(pins::kRightStickXPin));
-constexpr uint8_t kModeSwitchPinMask =
-    _BV(digitalPinToPCMSKbit(pins::kModeSwitchPin));
+constexpr uint8_t kPusherControlPinMask =
+    _BV(digitalPinToPCMSKbit(pins::kPusherControlPin));
 constexpr uint8_t kStickInputMask =
     kLeftStickXPinMask | kLeftStickYPinMask | kRightStickYPinMask |
     kRightStickXPinMask;
-constexpr uint8_t kModeSwitchInputMask = kModeSwitchPinMask;
+constexpr uint8_t kPusherControlInputMask = kPusherControlPinMask;
 
 void begin();
 void handleStickInterrupt();
-void handleModeSwitchInterrupt();
+void handlePusherControlInterrupt();
 RcFrame read(unsigned long nowMicros);
 }  // namespace rc_receiver

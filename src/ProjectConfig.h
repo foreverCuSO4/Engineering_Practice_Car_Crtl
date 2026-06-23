@@ -12,7 +12,7 @@ constexpr uint8_t kLeftStickXPin = 11;   // 左摇杆左右输入，读取 RC PW
 constexpr uint8_t kLeftStickYPin = 12;   // 左摇杆上下输入，读取 RC PWM 脉宽。
 constexpr uint8_t kRightStickYPin = 13;  // 右摇杆上下输入，读取 RC PWM 脉宽。
 constexpr uint8_t kRightStickXPin = 10;  // 右摇杆左右输入，读取 RC PWM 脉宽。
-constexpr uint8_t kModeSwitchPin = 17;   // 档位切换拨杆输入，D17 在 Uno 上对应 A3。
+constexpr uint8_t kPusherControlPin = 17;  // 推片三态控制输入，D17 在 Uno 上对应 A3。
 
 // 电机驱动引脚。SpeedPin 必须接支持 analogWrite 的 PWM 引脚。
 // Uno 的 PWM 引脚通常是 D3/D5/D6/D9/D10/D11。
@@ -32,7 +32,7 @@ constexpr uint8_t kPusherServoPin = 16;  // DG90 推片舵机输出。
 
 // 机械臂模式舵机输出引脚。
 constexpr uint8_t kArmRotateServoPin = 18;   // 旋转舵机，D15 在 Uno 上对应 A1。
-constexpr uint8_t kArmJoint1ServoPin = 15;    // 关节舵机 1。
+constexpr uint8_t kArmJoint1ServoPin = 9;    // 关节舵机 1。
 constexpr uint8_t kArmJoint2ServoPin = 8;    // 关节舵机 2。
 constexpr uint8_t kArmGripperServoPin = 14;  // 夹爪舵机，D14 在 Uno 上对应 A0。
 }  // namespace pins
@@ -55,11 +55,10 @@ constexpr unsigned long kDebugArmJoint1DirectPulseMs = 2000;  // 上电后直接
 
 // RC PWM 输入有效性设置。常见遥控 PWM 大约 1000-2000us，中位约 1500us。
 constexpr unsigned long kRcFrameTimeoutUs = 40000UL;  // 单个通道多久没更新就算过期，单位 us。
-constexpr unsigned long kModeSwitchFrameTimeoutUs = 250000UL;  // 档位拨杆多久没更新才算过期，单位 us。
+constexpr unsigned long kPusherControlFrameTimeoutUs = 250000UL;  // 推片控制多久没更新才算过期，单位 us。
 constexpr unsigned long kRcLossTimeoutMs = 80;  // 底盘控制多久没收到完整新信号就停车，单位 ms。
 constexpr uint16_t kRcSignalMinUs = 900;   // 接受的最小有效 RC 脉宽，单位 us。
 constexpr uint16_t kRcSignalMaxUs = 2100;  // 接受的最大有效 RC 脉宽，单位 us。
-constexpr int kModeSwitchArmThresholdUs = 1750;  // D17 大于等于此值时进入机械臂模式。
 
 // 底盘遥控映射。输入脉宽会被转换为 -255 到 255 的电机命令。
 constexpr int kPwmMinUs = 1000;     // 遥控通道低端脉宽，单位 us。
@@ -97,15 +96,16 @@ constexpr int kPusherServoStepUs = 20;  // 每一步改变的舵机脉宽，单�
 constexpr unsigned long kPusherServoStepIntervalMs = 20;  // 两次步进之间的间隔，单位 ms。
 
 // 机械臂模式下四个舵机的独立范围和通用初始位置。
-constexpr int kArmRotateServoMinUs = 500;
-constexpr int kArmRotateServoMaxUs = 2500;
-constexpr int kArmJoint1ServoMinUs = 500;
-constexpr int kArmJoint1ServoMaxUs = 2500;
-constexpr int kArmJoint2ServoMinUs = 500;
-constexpr int kArmJoint2ServoMaxUs = 2500;
-constexpr int kArmGripperServoMinUs = 500;
-constexpr int kArmGripperServoMaxUs = 2500;
+constexpr int kArmRotateServoMinUs = 1000;
+constexpr int kArmRotateServoMaxUs = 2000;
+constexpr int kArmJoint1ServoMinUs = 1000;
+constexpr int kArmJoint1ServoMaxUs = 2000;
+constexpr int kArmJoint2ServoMinUs = 1000;
+constexpr int kArmJoint2ServoMaxUs = 2000;
+constexpr int kArmGripperServoMinUs = 1000;
+constexpr int kArmGripperServoMaxUs = 2000;
 constexpr int kArmServoInitialUs = 1500;
 constexpr int kArmServoStepUs = 5;  // 机械臂舵机每一步改变的脉宽，单位 us；越大越快。
 constexpr unsigned long kArmServoStepIntervalMs = 20;  // 机械臂舵机两次步进之间的间隔，单位 ms。
+constexpr unsigned long kArmServoWriteIntervalMs = 60;  // 机械臂运行时错峰写入间隔，单位 ms。
 }  // namespace chassis_config

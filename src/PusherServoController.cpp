@@ -14,14 +14,14 @@ void PusherServoController::setEnabled(bool enabled) {
 }
 
 void PusherServoController::update(unsigned long nowMs, const RcFrame &frame) {
-  if (!enabled_ || !frame.rightStickXRecent ||
+  if (!enabled_ || !frame.pusherControlRecent ||
       static_cast<unsigned long>(nowMs - lastStepMs_) <
           chassis_config::kPusherServoStepIntervalMs) {
     return;
   }
 
   const int inputUs =
-      constrain(static_cast<int>(frame.rightStickX.pulseUs),
+      constrain(static_cast<int>(frame.pusherControl.pulseUs),
                 chassis_config::kPusherServoInputMinUs,
                 chassis_config::kPusherServoInputMaxUs);
 

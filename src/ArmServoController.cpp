@@ -61,6 +61,7 @@ void ArmServoController::begin() {
 void ArmServoController::update(unsigned long nowMs, const RcFrame &frame) {
   if (static_cast<unsigned long>(nowMs - lastStepMs_) <
       chassis_config::kArmServoStepIntervalMs) {
+    writeNextPosition(nowMs);
     return;
   }
 
@@ -82,7 +83,7 @@ void ArmServoController::update(unsigned long nowMs, const RcFrame &frame) {
   updateAxis(frame.rightStickX, frame.rightStickXRecent,
              chassis_config::kArmGripperServoMinUs,
              chassis_config::kArmGripperServoMaxUs, gripperPositionUs_);
-  writePositions();
+  writeNextPosition(nowMs);
 }
 
 int ArmServoController::rotatePositionUs() const {
@@ -130,7 +131,38 @@ void ArmServoController::updateAxis(const RcReading &reading, bool recent,
 
 void ArmServoController::writePositions() {
   rotateServo_.writeMicroseconds(rotatePositionUs_);
+  delay(chassis_config::kArmServoWriteIntervalMs);
   joint1Servo_.writeMicroseconds(joint1PositionUs_);
+  delay(chassis_config::kArmServoWriteIntervalMs);
   joint2Servo_.writeMicroseconds(joint2PositionUs_);
+  delay(chassis_config::kArmServoWriteIntervalMs);
   gripperServo_.writeMicroseconds(gripperPositionUs_);
+  delay(chassis_config::kArmServoWriteIntervalMs);
+  lastWriteMs_ = millis();
+  nextWriteServo_ = 0;
+}
+
+void ArmServoController::writeNextPosition(unsigned long nowMs) {
+  if (static_cast<unsigned long>(nowMs - lastWriteMs_) <
+      chassis_config::kArmServoWriteIntervalMs) {
+    return;
+  }
+
+  lastWriteMs_ = nowMs;
+  switch (nextWriteServo_) {
+    case 0:
+      rotateServo_.writeMicroseconds(rotatePositionUs_);
+      break;
+    case 1:
+      joint1Servo_.writeMicroseconds(joint1PositionUs_);
+      break;
+    case 2:
+      joint2Servo_.writeMicroseconds(joint2PositionUs_);
+      break;
+    default:
+      gripperServo_.writeMicroseconds(gripperPositionUs_);
+      break;
+  }
+
+  nextWriteServo_ = (nextWriteServo_ + 1) % 4;
 }
